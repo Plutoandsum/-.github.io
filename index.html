@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>暗影之下 - 互动谍战游戏</title>
+  <style>
+    body {
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      background: #1a1a2e;
+      color: #e6e6e6;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    #game-container {
+      background: #16213e;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+    h1 {
+      text-align: center;
+      color: #f1c40f;
+      margin-bottom: 20px;
+    }
+    #story-text {
+      margin-bottom: 25px;
+      font-size: 18px;
+      min-height: 120px;
+    }
+    .choice-btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      background: #d9534f;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+    .choice-btn:hover {
+      background: #c9302c;
+    }
+    #controls {
+      margin-top: 20px;
+      text-align: center;
+    }
+    #back-btn, #restart-btn {
+      background: #5bc0de;
+      color: #1a1a2e;
+      border: none;
+      padding: 8px 16px;
+      margin: 0 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #back-btn:disabled {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <h1>暗影之下</h1>
+  <div id="story-text">加载中...</div>
+  <div id="choices"></div>
+  <div id="controls">
+    <button id="back-btn" onclick="goBack()">◀ 上一步</button>
+    <button id="restart-btn" onclick="restartGame()">🔄 重新开始</button>
+  </div>
+</div>
+
+<script>
+  // 剧情树（JSON格式）
+  const story = {
+    start: {
+      text: "1943年，上海沦陷区。你是地下党“青鸟”，今夜需在霞飞路‘老周茶馆’与联络人‘白鸽’接头，取回日军突袭情报。\n\n你提前到达后门，却发现——\n门虚掩着，地上一滩血迹，还有一枚被踩碎的怀表。\n\n远处，日本宪兵的脚步声越来越近……",
+      choices: [
+        { text: "冲进茶馆查看情况", next: "enter_tea_house" },
+        { text: "躲进垃圾箱后观察", next: "hide_behind_bin" },
+        { text: "假装醉汉从正门进入", next: "pretend_drunk" },
+        { text: "立即撤离，启用备用方案", next: "retreat_safely" }
+      ]
+    },
+
+    enter_tea_house: {
+      text: "你冲进茶馆，发现‘白鸽’倒在桌边，已牺牲。但你在茶壶底摸到胶卷！\n\n突然，后门被踹开——两名宪兵举枪对准你！\n\n你手无寸铁，怎么办？",
+      choices: [
+        { text: "举起双手投降，伺机逃脱", next: "surrender" },
+        { text: "抓起茶壶砸向敌人，夺门而逃", next: "fight_and_flee" }
+      ]
+    },
+    surrender: {
+      text: "你被关进宪兵队审讯室。三天后，在酷刑下你咬断舌根自尽。\n\n情报未能送出，苏北根据地遭重创……\n\n【结局：沉默的烈士】",
+      choices: []
+    },
+    fight_and_flee: {
+      text: "你砸晕一人，撞倒另一人，冲入小巷。凭借对地形的熟悉，你甩掉追兵，成功将胶卷送达组织！\n\n一个月后，我军伏击日军成功，粉碎了突袭计划。\n\n【结局：胜利的暗影】",
+      choices: []
+    },
+
+    hide_behind_bin: {
+      text: "你屏住呼吸，看见一个黑衣人从后门溜出，手里拿着文件袋。\n\n他不是日本人——是军统特工？还是叛徒？\n\n他朝弄堂深处走去……",
+      choices: [
+        { text: "悄悄尾随他", next: "follow_stranger" },
+        { text: "放弃跟踪，按原计划撤离", next: "abandon_and_leave" }
+      ]
+    },
+    follow_stranger: {
+      text: "你跟到一座公寓楼，发现他把文件交给了一个戴金丝眼镜的男人——那是我们内部的交通员老陈！\n\n原来老陈是双面间谍。\n\n你立刻上报组织，老陈被捕，情报被截回。\n\n【结局：清除内鬼】",
+      choices: []
+    },
+    abandon_and_leave: {
+      text: "你选择相信组织流程，三天后启用备用联络点。\n\n但情报已被军统卖给日本人，苏北损失惨重。\n\n【结局：迟来的悔恨】",
+      choices: []
+    },
+
+    pretend_drunk: {
+      text: "你摇摇晃晃走进茶馆，掌柜低声说：‘白鸽十分钟前就走了。’\n\n但你知道——白鸽绝不会擅自离开。\n\n这时，两个便衣盯上了你……",
+      choices: [
+        { text: "继续装醉，趁机溜走", next: "escape_drunk" },
+        { text: "直接质问掌柜", next: "confront_owner" }
+      ]
+    },
+    escape_drunk: {
+      text: "你踉跄出门，拐进小巷，甩掉尾巴。虽未拿到胶卷，但保住了身份。\n\n组织后来通过其他渠道获取情报，行动部分成功。\n\n【结局：幸存者】",
+      choices: []
+    },
+    confront_owner: {
+      text: "你逼问掌柜，他崩溃坦白：白鸽被特高课抓走前，把胶卷藏在了账本里！\n\n你刚拿到账本，宪兵破门而入……\n\n你吞下胶卷，壮烈牺牲。\n\n【结局：无声的传递】",
+      choices: []
+    },
+
+    retreat_safely: {
+      text: "你果断撤离，三天后通过备用电台联系上级。\n\n但上级告知：情报已被敌方截获，苏北根据地遭受重大损失。\n\n你活了下来，却背负一生愧疚。\n\n【结局：活着的罪人】",
+      choices: []
+    }
+  };
+
+  let history = []; // 记录玩家路径，用于“返回上一步”
+  let currentScene = "start";
+
+  function showScene(sceneId) {
+    const scene = story[sceneId];
+    if (!scene) return;
+
+    document.getElementById("story-text").innerText = scene.text;
+    const choicesDiv = document.getElementById("choices");
+    choicesDiv.innerHTML = "";
+
+    history.push(sceneId);
+
+    if (scene.choices && scene.choices.length > 0) {
+      scene.choices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.innerText = choice.text;
+        btn.onclick = () => makeChoice(choice.next);
+        choicesDiv.appendChild(btn);
+      });
+    }
+
+    document.getElementById("back-btn").disabled = history.length <= 1;
+  }
+
+  function makeChoice(nextScene) {
+    currentScene = nextScene;
+    showScene(currentScene);
+  }
+
+  function goBack() {
+    if (history.length > 1) {
+      history.pop(); // 移除当前
+      const prev = history[history.length - 1];
+      currentScene = prev;
+      showScene(prev);
+    }
+  }
+
+  function restartGame() {
+    history = [];
+    currentScene = "start";
+    showScene("start");
+  }
+
+  // 启动游戏
+  window.onload = () => {
+    restartGame();
+  };
+</script>
+
+</body>
+</html>
